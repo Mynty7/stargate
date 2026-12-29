@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { dot, prepare, seededRandom } from '../lib/sky'
-import { useColorDrift } from '../lib/useColorDrift'
+import { useColorCycle } from '../lib/useColorCycle'
 import { useNow } from '../lib/useNow'
 
 // The clock is a spiral galaxy seen at an angle. Every second a new star ignites along its
@@ -136,7 +136,7 @@ export default function Clock({ afk }) {
   const root = useRef(null)
   const canvas = useRef(null)
   const wasAfk = useRef(false)
-  useColorDrift(root, afk)
+  useColorCycle(root, afk)
 
   useLayoutEffect(() => {
     if (!afk) return

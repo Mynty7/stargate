@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef } from 'react'
 import { dot, prepare, seededRandom } from '../lib/sky'
-import { useColorDrift } from '../lib/useColorDrift'
+import { useColorCycle } from '../lib/useColorCycle'
 
 const STAR_COLORS = ['255 255 255', '190 215 255', '214 196 255']
 
@@ -54,7 +54,7 @@ function Galaxy({ afk }) {
   const root = useRef(null)
   const stars = useRef(null)
   const spiral = useRef(null)
-  useColorDrift(root, afk)
+  useColorCycle(root, afk)
 
   useEffect(() => {
     drawSpiral(spiral.current)
