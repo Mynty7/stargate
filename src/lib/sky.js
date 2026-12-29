@@ -9,9 +9,9 @@ export function seededRandom(seed) {
   }
 }
 
-// Sizes a canvas for sharp drawing in CSS pixels.
-export function prepare(canvas, width, height) {
-  const scale = Math.min(window.devicePixelRatio || 1, 2)
+// Sizes a canvas for sharp drawing in CSS pixels. `zoom` adds detail for a canvas shown enlarged.
+export function prepare(canvas, width, height, zoom = 1) {
+  const scale = Math.min((window.devicePixelRatio || 1) * zoom, 2 * Math.max(zoom, 1), Math.max(2, 3200 / width))
   canvas.width = width * scale
   canvas.height = height * scale
   const ctx = canvas.getContext('2d')

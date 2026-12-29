@@ -67,6 +67,19 @@ button, input, select { font: inherit; color: inherit; }
   .greeting { text-align: center; }
 }
 
+/* AFK mode: everything but the galaxy and the clock fades out, and both grow to fill the window.
+   Clock.jsx sets the clock's transform; useColorDrift.js changes the colours. */
+.clock { transition: transform 1.4s cubic-bezier(0.6, 0, 0.2, 1); }
+.tilt { transition: transform 1.4s cubic-bezier(0.6, 0, 0.2, 1), opacity 1.4s; }
+.afk-hide { transition: opacity 0.6s; }
+.afk .afk-hide { opacity: 0; }
+.afk .clock { z-index: 21; pointer-events: none; }
+.afk .tilt { opacity: 0.9; transform: translate(-28vw, -18vh) rotate(-7.5deg) scale(1.7) scaleY(0.46); }
+.afk-screen { position: fixed; inset: 0; z-index: 20; width: 100%; padding: 0 16px 28px; display: grid; place-items: end center; border: 0; border-radius: 0; background: none; cursor: none; }
+.afk-screen:focus-visible { outline: none; }
+.afk-screen span { color: var(--muted); font: 500 16px/1.3 var(--display); animation: afk-hint 7s both; }
+@keyframes afk-hint { 0%, 15% { opacity: 0; } 30%, 75% { opacity: 1; } 100% { opacity: 0; } }
+
 /* Controls */
 input, select { height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--fill); font-size: 16px; }
 input::placeholder { color: #8f9bd0; }

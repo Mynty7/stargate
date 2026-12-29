@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import AfkScreen from './components/AfkScreen'
 import Clock from './components/Clock'
 import Galaxy from './components/Galaxy'
 import Greeting from './components/Greeting'
@@ -6,6 +7,10 @@ import LinkForm from './components/LinkForm'
 import NameInput from './components/NameInput'
 import Section from './components/Section'
 import { SAMPLE_SECTIONS, hostOf, insertAt, loadSections, moveLink, newId, saveSections } from './lib/links'
+import { useIdle } from './lib/useIdle'
+
+// Five minutes. VITE_AFK_SECONDS shortens it for trying AFK mode out.
+const AFK_AFTER_MS = (Number(import.meta.env.VITE_AFK_SECONDS) || 300) * 1000
 
 export default function App() {
   const [sections, setSections] = useState(loadSections)
@@ -14,6 +19,7 @@ export default function App() {
   const [namingSection, setNamingSection] = useState(false)
   const [removed, setRemoved] = useState(null) // { name, restore } for undo
   const searchRef = useRef(null)
+  const [afk, wake] = useIdle(AFK_AFTER_MS)
 
   useEffect(() => saveSections(sections), [sections])
 
@@ -96,11 +102,11 @@ export default function App() {
   }
 
   return (
-    <div className="app">
-      <Galaxy />
+    <div className={afk ? 'app afk' : 'app'}>
+      <Galaxy afk={afk} />
       <header className="hero">
-        <Clock />
-        <div className="hero-side">
+        <Clock afk={afk} />
+        <div className="hero-side afk-hide" inert={afk}>
           <Greeting />
           <div className="toolbar">
             <input
@@ -117,64 +123,68 @@ export default function App() {
         </div>
       </header>
 
-      <main className="links">
-        {visible.map((section) => (
-          <Section
-            key={section.id}
-            section={section}
-            searching={Boolean(q)}
-            isFirst={section.id === sections[0].id}
-            isLast={section.id === sections[sections.length - 1].id}
-            onAddLink={() => setForm({ link: null, sectionId: section.id })}
-            onEditLink={(link) => setForm({ link, sectionId: section.id })}
-            onDeleteLink={(link) => handleDeleteLink(section, link)}
-            onDropLink={(linkId, beforeId) => setSections((prev) => moveLink(prev, linkId, section.id, beforeId))}
-            onRename={(name) => updateSection(section.id, () => ({ name }))}
-            onMove={(step) => handleMoveSection(section, step)}
-            onDelete={() => handleDeleteSection(section)}
-          />
-        ))}
-
-        {namingSection && (
-          <div className="divider">
-            <NameInput
-              onDone={(name) => {
-                if (name) setSections((prev) => [...prev, { id: newId(), name, links: [] }])
-                setNamingSection(false)
-              }}
+      <div className="afk-hide" inert={afk}>
+        <main className="links">
+          {visible.map((section) => (
+            <Section
+              key={section.id}
+              section={section}
+              searching={Boolean(q)}
+              isFirst={section.id === sections[0].id}
+              isLast={section.id === sections[sections.length - 1].id}
+              onAddLink={() => setForm({ link: null, sectionId: section.id })}
+              onEditLink={(link) => setForm({ link, sectionId: section.id })}
+              onDeleteLink={(link) => handleDeleteLink(section, link)}
+              onDropLink={(linkId, beforeId) => setSections((prev) => moveLink(prev, linkId, section.id, beforeId))}
+              onRename={(name) => updateSection(section.id, () => ({ name }))}
+              onMove={(step) => handleMoveSection(section, step)}
+              onDelete={() => handleDeleteSection(section)}
             />
-            <span className="divider-line" aria-hidden="true" />
-          </div>
+          ))}
+
+          {namingSection && (
+            <div className="divider">
+              <NameInput
+                onDone={(name) => {
+                  if (name) setSections((prev) => [...prev, { id: newId(), name, links: [] }])
+                  setNamingSection(false)
+                }}
+              />
+              <span className="divider-line" aria-hidden="true" />
+            </div>
+          )}
+
+          {q && visible.length === 0 && <p className="empty">Nothing matches “{query}”.</p>}
+
+          {sections.length === 0 && !namingSection && (
+            <div className="empty">
+              <p>No sections yet. Add one, like Education or Tools, then put links in it.</p>
+              <button type="button" className="ghost" onClick={() => setSections(SAMPLE_SECTIONS)}>Restore sample links</button>
+            </div>
+          )}
+        </main>
+
+        {form && (
+          <LinkForm initial={form.link} sections={sections} sectionId={form.sectionId} onSave={handleSaveLink} onClose={closeForm} />
         )}
 
-        {q && visible.length === 0 && <p className="empty">Nothing matches “{query}”.</p>}
-
-        {sections.length === 0 && !namingSection && (
-          <div className="empty">
-            <p>No sections yet. Add one, like Education or Tools, then put links in it.</p>
-            <button type="button" className="ghost" onClick={() => setSections(SAMPLE_SECTIONS)}>Restore sample links</button>
+        {removed && (
+          <div className="toast" role="status">
+            Removed {removed.name}
+            <button
+              type="button"
+              onClick={() => {
+                removed.restore()
+                setRemoved(null)
+              }}
+            >
+              Undo
+            </button>
           </div>
         )}
-      </main>
+      </div>
 
-      {form && (
-        <LinkForm initial={form.link} sections={sections} sectionId={form.sectionId} onSave={handleSaveLink} onClose={closeForm} />
-      )}
-
-      {removed && (
-        <div className="toast" role="status">
-          Removed {removed.name}
-          <button
-            type="button"
-            onClick={() => {
-              removed.restore()
-              setRemoved(null)
-            }}
-          >
-            Undo
-          </button>
-        </div>
-      )}
+      {afk && <AfkScreen onWake={wake} />}
     </div>
   )
 }

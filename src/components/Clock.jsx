@@ -1,9 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { dot, prepare, seededRandom } from '../lib/sky'
+import { useColorDrift } from '../lib/useColorDrift'
 import { useNow } from '../lib/useNow'
 
 // The clock is a spiral galaxy seen at an angle. Every second a new star ignites along its
 // two arms, from the core outwards. When the minute turns, a shockwave clears the arms.
+// In AFK mode it grows from its place in the header to fill the window.
 
 const W = 400
 const H = 200
@@ -25,19 +27,31 @@ const SECOND_STARS = (() => {
   })
 })()
 
-const DUST = (() => {
-  const random = seededRandom(11)
+function makeDust(count, seed, scale) {
+  const random = seededRandom(seed)
   const spread = () => random() + random() + random() - 1.5
-  return Array.from({ length: 900 }, (_, i) => {
+  return Array.from({ length: count }, (_, i) => {
     const t = random()
     return {
       r: 50 + t * 138 + spread() * 12,
       angle: (i % 2) * Math.PI - 2.8 + t * 7.2 + spread() * 0.4,
-      size: 0.35 + random() * 0.65,
+      size: (0.35 + random() * 0.65) * scale,
       color: `hsl(${208 + t * 66} 95% 80% / ${0.15 + random() * 0.45})`,
     }
   })
-})()
+}
+
+const DUST = makeDust(900, 11, 1)
+const FINE_DUST = makeDust(2600, 23, 0.45) // smaller and denser, so it still looks like dust enlarged
+
+// A halo that fades out softly. Flat circles are enough at header size.
+function softDot(ctx, x, y, r, hue, strength) {
+  const halo = ctx.createRadialGradient(x, y, 0, x, y, r)
+  halo.addColorStop(0, `hsl(${hue} 100% 72% / ${0.75 * strength})`)
+  halo.addColorStop(0.4, `hsl(${hue} 100% 66% / ${0.22 * strength})`)
+  halo.addColorStop(1, `hsl(${hue} 100% 60% / 0)`)
+  dot(ctx, x, y, r, halo)
+}
 
 function place(r, angle) {
   const x = r * Math.cos(angle)
@@ -61,7 +75,7 @@ function drawFlare(ctx, x, y, power) {
   ctx.stroke()
 }
 
-function drawGalaxy(ctx, time, still) {
+function drawGalaxy(ctx, time, still, large) {
   const date = new Date(time)
   const second = date.getSeconds()
   const part = still ? 1 : date.getMilliseconds() / 1000 // how far into this second
@@ -89,7 +103,7 @@ function drawGalaxy(ctx, time, still) {
   }
   ctx.restore()
 
-  for (const d of DUST) {
+  for (const d of large ? FINE_DUST : DUST) {
     const [x, y] = place(d.r, d.angle + turn)
     dot(ctx, x, y, d.size, d.color)
   }
@@ -100,20 +114,58 @@ function drawGalaxy(ctx, time, still) {
     // The last minute's stars fade as the shockwave passes, instead of vanishing.
     const strength = lit ? 1 : !still && second === 0 ? 1 - part : 0
     if (strength > 0) {
-      dot(ctx, x, y, s.size * 2.8, `hsl(${s.hue} 100% 68% / ${0.28 * strength})`)
-      dot(ctx, x, y, s.size, `hsl(${s.hue} 100% 84% / ${strength})`)
+      if (large) softDot(ctx, x, y, s.size * 4.5, s.hue, strength)
+      else dot(ctx, x, y, s.size * 2.8, `hsl(${s.hue} 100% 68% / ${0.28 * strength})`)
+      dot(ctx, x, y, large ? s.size * 0.6 : s.size, `hsl(${s.hue} 100% 84% / ${strength})`)
     }
     if (i === second) drawFlare(ctx, x, y, still ? 0.5 : 1 - part * 0.6)
     else if (!still && i === second - 1) drawFlare(ctx, x, y, 0.4 * (1 - part))
   })
 }
 
-export default function Clock() {
+const GROW_MS = 1400 // matches the .clock transition in index.css
+
+// Wide windows fit the whole galaxy. On a phone held upright its arms run off the sides.
+function afkWidth() {
+  const { innerWidth: w, innerHeight: h } = window
+  return Math.min(h * 1.9, w > h ? w : w * 1.6)
+}
+
+export default function Clock({ afk }) {
   const now = useNow()
+  const root = useRef(null)
   const canvas = useRef(null)
+  const wasAfk = useRef(false)
+  useColorDrift(root, afk)
+
+  useLayoutEffect(() => {
+    if (!afk) return
+    const el = root.current
+    const page = document.documentElement
+    page.style.overflow = 'hidden'
+    const grow = () => {
+      const x = window.innerWidth / 2 - (el.offsetLeft - window.scrollX + el.offsetWidth / 2)
+      const y = window.innerHeight / 2 - (el.offsetTop - window.scrollY + el.offsetHeight / 2)
+      el.style.transform = `translate(${x}px, ${y}px) scale(${afkWidth() / el.offsetWidth})`
+    }
+    grow()
+    window.addEventListener('resize', grow)
+    return () => {
+      window.removeEventListener('resize', grow)
+      page.style.overflow = ''
+      el.style.transform = ''
+    }
+  }, [afk])
 
   useEffect(() => {
-    const ctx = prepare(canvas.current, W, H)
+    let large = afk || wasAfk.current
+    wasAfk.current = afk
+    let ctx = prepare(canvas.current, W, H, large ? afkWidth() / W : 1)
+    // Extra detail is only needed while enlarged, including on the way back.
+    const settle = afk || !large ? 0 : setTimeout(() => {
+      large = false
+      ctx = prepare(canvas.current, W, H)
+    }, GROW_MS)
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     let frame
     let last = 0
@@ -123,18 +175,21 @@ export default function Clock() {
       // About 30 frames a second, or one when the person prefers less motion.
       if (reduced.matches ? Math.floor(time / 1000) === Math.floor(last / 1000) : time - last < 32) return
       last = time
-      drawGalaxy(ctx, time, reduced.matches)
+      drawGalaxy(ctx, time, reduced.matches, large)
     }
     tick()
-    return () => cancelAnimationFrame(frame)
-  }, [])
+    return () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(settle)
+    }
+  }, [afk])
 
   const parts = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(now)
   const part = (type) => parts.find((p) => p.type === type)?.value ?? ''
   const sep = parts.find((p) => p.type === 'literal')?.value ?? ':'
 
   return (
-    <div className="clock">
+    <div ref={root} className="clock">
       <canvas ref={canvas} aria-hidden="true" />
       <time className="time" dateTime={now.toISOString()}>
         {part('hour')}{sep}{part('minute')}

@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef } from 'react'
 import { dot, prepare, seededRandom } from '../lib/sky'
+import { useColorDrift } from '../lib/useColorDrift'
 
 const STAR_COLORS = ['255 255 255', '190 215 255', '214 196 255']
 
@@ -49,9 +50,11 @@ function drawSpiral(canvas) {
   }
 }
 
-function Galaxy() {
+function Galaxy({ afk }) {
+  const root = useRef(null)
   const stars = useRef(null)
   const spiral = useRef(null)
+  useColorDrift(root, afk)
 
   useEffect(() => {
     drawSpiral(spiral.current)
@@ -62,7 +65,7 @@ function Galaxy() {
   }, [])
 
   return (
-    <div className="galaxy" aria-hidden="true">
+    <div ref={root} className="galaxy" aria-hidden="true">
       <canvas ref={stars} className="stars" />
       <div className="tilt"><canvas ref={spiral} className="spiral" /></div>
     </div>
