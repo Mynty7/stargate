@@ -2,34 +2,27 @@
 
 A frontend-only React (Vite) productivity dashboard: live date and time at the top, and a grid of links to the sites and tools you use every day.
 
-## Features (v1)
+## Features
 
-- Links show as square logo tiles with the site name underneath. Add, edit and remove them (hover a tile for the edit and remove buttons). Links are saved in your browser (localStorage), so they stay after a refresh.
-- Each link shows the site's icon automatically (Google's favicon service, then the site's own `/favicon.ico`). You can set a custom icon URL instead. If no icon loads, a letter tile is shown.
-- Live 24-hour clock with seconds, date and a greeting, in your computer's time zone.
-- Search your links. Shortcuts: `/` to search, `n` to add a link.
-- Removing a link shows an Undo button for a few seconds.
+- Links are grouped into sections you name yourself (Education, Tools, Software...). Add, rename, reorder and remove sections, and add links inside each one.
+- Drag a link to reorder it or move it to another section, or pick its section when you edit it. Hover a link for its edit and remove buttons.
+- App links such as `obsidian://open` work too, for desktop software that supports them.
+- Each link shows the site's icon automatically (Google's favicon service, then the site's own `/favicon.ico`). You can set a custom icon URL instead. If no icon loads, a letter is shown.
+- 24-hour clock inside the Stargate, in your computer's time zone. The 60 crystals around it count the seconds.
+- Your Google Calendar embedded beside the clock, or hidden.
+- Search your links. Shortcuts: `/` to search, `n` to add a link to the first section.
+- Removing a link or section shows an Undo button for a few seconds.
 
-- Upcoming events from your Google Calendar beside the clock (next 7 days, refreshed every 5 minutes, read-only).
+Everything is saved in your browser (localStorage), so it stays after a refresh but does not follow you to other browsers. Links saved before sections existed are moved into a section called "My links".
 
-## Google Calendar setup (one time, about 10 minutes)
+## Google Calendar
 
-The dashboard has no server, so it signs you in to Google directly in the browser and only asks to read your events. You need a free OAuth client ID:
+Type your Gmail address in the Calendar panel. There is nothing to set up in Google. The panel uses Google's own embed page, which shows a private calendar only when:
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/) and create a project (any name, e.g. "Stargate").
-2. **APIs & Services → Library**: search for **Google Calendar API** and click **Enable**.
-3. **Google Auth Platform → Branding** (or "OAuth consent screen"): choose **External**, fill in the app name and your email, and save.
-4. **Audience**: leave it in **Testing** and add your own Google account under **Test users**.
-5. **Data access**: add the scope `.../auth/calendar.events.readonly`.
-6. **Clients → Create client**: type **Web application**. Under **Authorized JavaScript origins** add:
-   - `https://mynty7.github.io`
-   - `http://localhost:5173` (for `npm run dev`)
-7. Copy the **Client ID** (it ends in `.apps.googleusercontent.com`). It is not a secret.
-8. Give it to the dashboard in either way:
-   - paste it into the "Upcoming" panel on the page (kept in that browser), or
-   - in this repo go to **Settings → Secrets and variables → Actions → Variables**, add `GOOGLE_CLIENT_ID`, and re-run the deploy, so every browser has it built in.
+- the browser is signed in to the Google account that owns the calendar, and
+- the browser allows third-party cookies for this page. If the calendar stays empty, add an exception for `calendar.google.com` in the browser's cookie settings.
 
-Then click **Connect Google Calendar**. Google gives the page a token that lasts about an hour; after that the panel shows a **Reconnect** button. While the app is in Testing mode, Google may show an "unverified app" warning, which is expected for your own app.
+To show several calendars together, paste the embed code from Google Calendar (**Settings → your calendar → Integrate calendar → Customize**) instead of the address. **Hide** removes the panel and centres the clock; **Show calendar** brings it back.
 
 ## Publishing to GitHub Pages
 
@@ -46,8 +39,9 @@ npm run build:single  # one self-contained HTML file in dist-single/
 
 ## Where things live
 
-- `src/components/Clock.jsx` — the date and time header
-- `src/components/Agenda.jsx`, `src/lib/googleCalendar.js` — the upcoming events panel and Google sign-in
-- `src/components/LinkCard.jsx`, `LinkIcon.jsx`, `LinkForm.jsx` — link tiles, icons, add/edit dialog
-- `src/lib/links.js` — sample links, storage, URL and icon helpers
-- `src/index.css` — all styles (layout is deliberately simple for now)
+- `src/components/Clock.jsx`, `Gate.jsx` — the time, and the Stargate drawn around it
+- `src/components/Calendar.jsx`, `src/lib/calendar.js` — the embedded Google Calendar and its settings
+- `src/components/Section.jsx`, `NameInput.jsx` — a named section of links
+- `src/components/LinkCard.jsx`, `LinkIcon.jsx`, `LinkForm.jsx` — links, icons, add/edit dialog
+- `src/lib/links.js` — sample sections, storage, URL and icon helpers
+- `src/index.css` — all styles

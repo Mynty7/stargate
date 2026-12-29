@@ -1,32 +1,76 @@
-// Everything about link data: defaults, storage, URL and icon helpers.
+// Everything about link data: sections, defaults, storage, URL and icon helpers.
+// Shape: [{ id, name, links: [{ id, name, url, icon }] }]
 
-const STORAGE_KEY = 'stargate.links.v1'
+const STORAGE_KEY = 'stargate.sections.v2'
+const OLD_LINKS_KEY = 'stargate.links.v1' // the flat list from before sections existed
 
-export const SAMPLE_LINKS = [
-  { id: 'sample-github', name: 'GitHub', url: 'https://github.com', icon: '' },
-  { id: 'sample-netlify', name: 'Netlify', url: 'https://app.netlify.com', icon: '' },
-  { id: 'sample-render', name: 'Render', url: 'https://dashboard.render.com', icon: '' },
-  { id: 'sample-vercel', name: 'Vercel', url: 'https://vercel.com/dashboard', icon: '' },
-  { id: 'sample-obsidian', name: 'Obsidian', url: 'https://obsidian.md', icon: '' },
+// Drag-and-drop data type, so other dragged things (files, text) are ignored.
+export const LINK_DRAG = 'application/x-stargate-link'
+
+export const SAMPLE_SECTIONS = [
+  {
+    id: 'sample-tools',
+    name: 'Tools',
+    links: [
+      { id: 'sample-github', name: 'GitHub', url: 'https://github.com', icon: '' },
+      { id: 'sample-obsidian', name: 'Obsidian', url: 'https://obsidian.md', icon: '' },
+    ],
+  },
+  {
+    id: 'sample-hosting',
+    name: 'Hosting',
+    links: [
+      { id: 'sample-netlify', name: 'Netlify', url: 'https://app.netlify.com', icon: '' },
+      { id: 'sample-render', name: 'Render', url: 'https://dashboard.render.com', icon: '' },
+      { id: 'sample-vercel', name: 'Vercel', url: 'https://vercel.com/dashboard', icon: '' },
+    ],
+  },
 ]
 
-export function loadLinks() {
+function readArray(key) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw === null) return SAMPLE_LINKS
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed : SAMPLE_LINKS
+    const parsed = JSON.parse(localStorage.getItem(key))
+    return Array.isArray(parsed) ? parsed : null
   } catch {
-    return SAMPLE_LINKS
+    return null
   }
 }
 
-export function saveLinks(links) {
+export function loadSections() {
+  const saved = readArray(STORAGE_KEY)
+  if (saved) return saved
+  // First visit since sections were added: keep every existing link, in one section.
+  // The old list is left in storage as a backup.
+  const old = readArray(OLD_LINKS_KEY)
+  if (old?.length) return [{ id: newId(), name: 'My links', links: old }]
+  return SAMPLE_SECTIONS
+}
+
+export function saveSections(sections) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(links))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sections))
   } catch {
     // Storage can be full or blocked (private mode). The app still works for this visit.
   }
+}
+
+export function insertAt(list, index, item) {
+  const next = [...list]
+  next.splice(Math.min(index, next.length), 0, item)
+  return next
+}
+
+// Moves a link to a section: before `beforeId`, or to the end when that is not given.
+export function moveLink(sections, linkId, toSectionId, beforeId) {
+  if (linkId === beforeId) return sections
+  const link = sections.flatMap((s) => s.links).find((l) => l.id === linkId)
+  if (!link || !sections.some((s) => s.id === toSectionId)) return sections
+  return sections.map((s) => {
+    const links = s.links.filter((l) => l.id !== linkId)
+    if (s.id !== toSectionId) return links.length === s.links.length ? s : { ...s, links }
+    const at = links.findIndex((l) => l.id === beforeId)
+    return { ...s, links: insertAt(links, at < 0 ? links.length : at, link) }
+  })
 }
 
 export function newId() {

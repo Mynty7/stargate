@@ -21,6 +21,7 @@ export default function LinkIcon({ link, size = 40 }) {
           key={src}
           src={src}
           alt=""
+          draggable={false}
           width={size}
           height={size}
           referrerPolicy="no-referrer"

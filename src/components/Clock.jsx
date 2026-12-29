@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Gate from './Gate'
 
 function greetingFor(hour) {
   if (hour < 5) return 'Working late'
@@ -30,17 +31,16 @@ export default function Clock() {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-    year: 'numeric',
   })
 
   return (
-    <div className="clock" aria-live="off">
+    <Gate second={now.getSeconds()}>
       <p className="greeting">{greetingFor(now.getHours())}</p>
       <time className="time" dateTime={now.toISOString()}>
         {time}
         <span className="seconds">{seconds}</span>
       </time>
       <p className="date">{date}</p>
-    </div>
+    </Gate>
   )
 }
