@@ -3,10 +3,11 @@ import LinkIcon from './LinkIcon'
 import { guessName, normalizeUrl } from '../lib/links'
 
 // Modal for adding or editing a link. `initial` is null when adding.
-export default function LinkForm({ initial, onSave, onClose }) {
+export default function LinkForm({ initial, sections, sectionId: startSection, onSave, onClose }) {
   const [url, setUrl] = useState(initial?.url ?? '')
   const [name, setName] = useState(initial?.name ?? '')
   const [icon, setIcon] = useState(initial?.icon ?? '')
+  const [sectionId, setSectionId] = useState(startSection)
   const [nameTouched, setNameTouched] = useState(Boolean(initial))
   const [error, setError] = useState('')
   const firstField = useRef(null)
@@ -35,25 +36,24 @@ export default function LinkForm({ initial, onSave, onClose }) {
     e.preventDefault()
     if (!normalized) return setError('Enter a web address, like github.com')
     if (icon.trim() && !iconUrl) return setError('The icon address does not look like a URL')
-    onSave({ url: normalized, name: name.trim() || guessName(normalized), icon: iconUrl || '' })
+    onSave({ url: normalized, name: name.trim() || guessName(normalized), icon: iconUrl || '' }, sectionId)
   }
 
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form className="dialog" onSubmit={handleSubmit} role="dialog" aria-modal="true" aria-labelledby="form-title">
         <div className="dialog-head">
-          <LinkIcon link={preview} size={48} />
+          <LinkIcon link={preview} size={36} />
           <h2 id="form-title">{initial ? 'Edit link' : 'Add a link'}</h2>
         </div>
 
         <label>
-          Web address
+          Web address or app link
           <input
             ref={firstField}
             value={url}
             onChange={(e) => handleUrlChange(e.target.value)}
-            placeholder="github.com"
-            inputMode="url"
+            placeholder="github.com or obsidian://open"
             autoComplete="off"
             spellCheck="false"
           />
@@ -73,7 +73,16 @@ export default function LinkForm({ initial, onSave, onClose }) {
         </label>
 
         <label>
-          Custom icon URL <span className="optional">optional</span>
+          Section
+          <select value={sectionId} onChange={(e) => setSectionId(e.target.value)}>
+            {sections.map((s) => (
+              <option key={s.id} value={s.id}>{s.name}</option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          <span>Custom icon URL <span className="optional">optional</span></span>
           <input
             value={icon}
             onChange={(e) => {

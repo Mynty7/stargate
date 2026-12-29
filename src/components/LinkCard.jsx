@@ -1,12 +1,35 @@
+import { useState } from 'react'
 import LinkIcon from './LinkIcon'
-import { hostOf } from '../lib/links'
+import { LINK_DRAG, hostOf } from '../lib/links'
 
-export default function LinkCard({ link, onEdit, onDelete }) {
+export default function LinkCard({ link, onEdit, onDelete, onDropLink }) {
+  const [over, setOver] = useState(false)
   return (
-    <li className="card">
-      <a className="card-link" href={link.url} target="_blank" rel="noopener noreferrer" title={hostOf(link.url)}>
+    <li
+      className={over ? 'card drop-before' : 'card'}
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData(LINK_DRAG, link.id)
+        e.dataTransfer.effectAllowed = 'move'
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes(LINK_DRAG)) return
+        e.preventDefault()
+        setOver(true)
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        setOver(false)
+        const id = e.dataTransfer.getData(LINK_DRAG)
+        if (!id) return
+        e.preventDefault()
+        e.stopPropagation() // the section would move it to the end
+        onDropLink(id, link.id)
+      }}
+    >
+      <a className="card-link" draggable={false} href={link.url} target="_blank" rel="noopener noreferrer" title={`${link.name} (${hostOf(link.url)})`}>
         <span className="tile">
-          <LinkIcon link={link} size={56} />
+          <LinkIcon link={link} size={32} />
         </span>
         <span className="card-name">{link.name}</span>
       </a>
