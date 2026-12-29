@@ -1,6 +1,8 @@
 // Everything about link data: sections, defaults, storage, URL and icon helpers.
 // Shape: [{ id, name, links: [{ id, name, url, icon }] }]
 
+import { brandIcon } from './brandIcons'
+
 const STORAGE_KEY = 'stargate.sections.v2'
 const OLD_LINKS_KEY = 'stargate.links.v1' // the flat list from before sections existed
 
@@ -108,18 +110,39 @@ export function guessName(url) {
   return core ? core.charAt(0).toUpperCase() + core.slice(1) : ''
 }
 
-// Icons to try in order. The card falls back to a letter tile if all fail.
+// App links have no website in them, so these say which site's icon to use.
+const APP_HOSTS = {
+  'claude:': 'claude.ai',
+  'discord:': 'discord.com',
+  'figma:': 'figma.com',
+  'msteams:': 'teams.microsoft.com',
+  'notion:': 'notion.so',
+  'obsidian:': 'obsidian.md',
+  'slack:': 'slack.com',
+  'spotify:': 'spotify.com',
+  'steam:': 'steampowered.com',
+  'tg:': 'telegram.org',
+  'vscode:': 'code.visualstudio.com',
+  'whatsapp:': 'whatsapp.com',
+  'zoommtg:': 'zoom.us',
+  'zotero:': 'zotero.org',
+}
+
+// Icons to try in order. The card falls back to a letter if all fail.
 export function iconCandidates(link) {
   const list = []
   if (link.icon) list.push(link.icon)
   try {
-    const { hostname, origin } = new URL(link.url)
-    if (hostname) {
-      list.push(`https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=128`)
-      list.push(`${origin}/favicon.ico`)
+    const { protocol, hostname } = new URL(link.url)
+    const host = protocol.startsWith('http') ? hostname : APP_HOSTS[protocol]
+    if (host) {
+      list.push(`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`)
+      list.push(`https://${host}/favicon.ico`)
+      const brand = brandIcon(host)
+      if (brand) list.push(brand)
     }
   } catch {
-    // Non-web links (e.g. obsidian://) get the letter tile.
+    // Not a full address yet (while typing in the form).
   }
   return list
 }

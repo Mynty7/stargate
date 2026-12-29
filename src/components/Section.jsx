@@ -35,12 +35,13 @@ export default function Section({ section, searching, isFirst, isLast, onAddLink
             }}
           />
         ) : (
-          <h2>{section.name}</h2>
+          <h2>
+            <button type="button" className="rename" onClick={() => setRenaming(true)} title="Click to rename">{section.name}</button>
+          </h2>
         )}
         <span className="divider-line" aria-hidden="true" />
         {!searching && !renaming && (
           <div className="section-actions">
-            <button type="button" onClick={() => setRenaming(true)}>Rename</button>
             <button type="button" className="square" onClick={() => onMove(-1)} disabled={isFirst} aria-label={`Move ${section.name} up`} title="Move up">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
             </button>

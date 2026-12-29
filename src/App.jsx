@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import Calendar from './components/Calendar'
 import Clock from './components/Clock'
+import Galaxy from './components/Galaxy'
+import Greeting from './components/Greeting'
 import LinkForm from './components/LinkForm'
 import NameInput from './components/NameInput'
 import Section from './components/Section'
-import { loadCalendar, saveCalendar } from './lib/calendar'
 import { SAMPLE_SECTIONS, hostOf, insertAt, loadSections, moveLink, newId, saveSections } from './lib/links'
 
 export default function App() {
   const [sections, setSections] = useState(loadSections)
-  const [calendar, setCalendar] = useState(loadCalendar)
   const [query, setQuery] = useState('')
   const [form, setForm] = useState(null) // null = closed, else { link, sectionId }; link is null when adding
   const [namingSection, setNamingSection] = useState(false)
@@ -17,7 +16,6 @@ export default function App() {
   const searchRef = useRef(null)
 
   useEffect(() => saveSections(sections), [sections])
-  useEffect(() => saveCalendar(calendar), [calendar])
 
   // Press "/" to search, "n" to add a link.
   useEffect(() => {
@@ -99,11 +97,10 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className={calendar.shown ? 'hero' : 'hero hero-solo'}>
+      <Galaxy />
+      <header className="hero">
+        <Greeting />
         <Clock />
-        {calendar.shown && (
-          <Calendar settings={calendar} onChange={(change) => setCalendar((prev) => ({ ...prev, ...change }))} />
-        )}
       </header>
 
       <main className="links">
@@ -117,11 +114,6 @@ export default function App() {
             placeholder="Search links  ( / )"
             aria-label="Search links"
           />
-          {!calendar.shown && (
-            <button type="button" className="ghost" onClick={() => setCalendar((prev) => ({ ...prev, shown: true }))}>
-              Show calendar
-            </button>
-          )}
           <button type="button" className="primary" onClick={startSection}>Add section</button>
         </div>
 

@@ -43,7 +43,7 @@ export default function LinkForm({ initial, sections, sectionId: startSection, o
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form className="dialog" onSubmit={handleSubmit} role="dialog" aria-modal="true" aria-labelledby="form-title">
         <div className="dialog-head">
-          <LinkIcon link={preview} size={42} />
+          <LinkIcon link={preview} size={36} />
           <h2 id="form-title">{initial ? 'Edit link' : 'Add a link'}</h2>
         </div>
 

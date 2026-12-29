@@ -29,7 +29,7 @@ export default function LinkCard({ link, onEdit, onDelete, onDropLink }) {
     >
       <a className="card-link" draggable={false} href={link.url} target="_blank" rel="noopener noreferrer" title={`${link.name} (${hostOf(link.url)})`}>
         <span className="tile">
-          <LinkIcon link={link} size={26} />
+          <LinkIcon link={link} size={32} />
         </span>
         <span className="card-name">{link.name}</span>
       </a>
