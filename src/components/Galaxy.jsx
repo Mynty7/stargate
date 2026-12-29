@@ -1,29 +1,5 @@
 import { memo, useEffect, useRef } from 'react'
-
-// Fixed seed, so the sky is the same on every visit.
-function seededRandom(seed) {
-  let s = seed
-  return () => {
-    s = (s * 16807) % 2147483647
-    return s / 2147483647
-  }
-}
-
-function prepare(canvas, width, height) {
-  const scale = Math.min(window.devicePixelRatio || 1, 2)
-  canvas.width = width * scale
-  canvas.height = height * scale
-  const ctx = canvas.getContext('2d')
-  ctx.scale(scale, scale)
-  return ctx
-}
-
-function dot(ctx, x, y, r, color) {
-  ctx.fillStyle = color
-  ctx.beginPath()
-  ctx.arc(x, y, r, 0, Math.PI * 2)
-  ctx.fill()
-}
+import { dot, prepare, seededRandom } from '../lib/sky'
 
 const STAR_COLORS = ['255 255 255', '190 215 255', '214 196 255']
 

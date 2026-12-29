@@ -99,24 +99,25 @@ export default function App() {
     <div className="app">
       <Galaxy />
       <header className="hero">
-        <Greeting />
         <Clock />
+        <div className="hero-side">
+          <Greeting />
+          <div className="toolbar">
+            <input
+              ref={searchRef}
+              className="search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search links  ( / )"
+              aria-label="Search links"
+            />
+            <button type="button" className="primary" onClick={startSection}>Add section</button>
+          </div>
+        </div>
       </header>
 
       <main className="links">
-        <div className="toolbar">
-          <input
-            ref={searchRef}
-            className="search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search links  ( / )"
-            aria-label="Search links"
-          />
-          <button type="button" className="primary" onClick={startSection}>Add section</button>
-        </div>
-
         {visible.map((section) => (
           <Section
             key={section.id}
